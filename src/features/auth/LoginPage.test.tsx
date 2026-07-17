@@ -1,10 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { LoginPage } from './LoginPage';
+import { MemoryRouter } from 'react-router-dom';
+import App from '../../App';
+
+function renderApp(initialEntries: string[] = ['/login']) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <App />
+    </MemoryRouter>
+  );
+}
 
 describe('LoginPage', () => {
   it('renders login form content', () => {
-    render(<LoginPage />);
+    renderApp();
 
     expect(screen.getByRole('heading', { name: /sign in to your account/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute('href', '/forgot-password');
@@ -14,7 +23,7 @@ describe('LoginPage', () => {
   it('shows validation errors for invalid submissions', async () => {
     const user = userEvent.setup();
 
-    render(<LoginPage />);
+    renderApp();
 
     await user.click(screen.getByRole('button', { name: /login/i }));
 
@@ -22,16 +31,21 @@ describe('LoginPage', () => {
     expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument();
   });
 
-  it('accepts valid credentials without showing errors', async () => {
+  it('redirects to dashboard after successful login', async () => {
     const user = userEvent.setup();
 
-    render(<LoginPage />);
+    renderApp();
 
     await user.type(screen.getByLabelText(/email address/i), 'person@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
+    await user.type(screen.getByLabelText(/^password$/i), 'password123');
     await user.click(screen.getByRole('button', { name: /login/i }));
 
-    expect(screen.queryByText(/enter a valid email address/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/password must be at least 8 characters/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /welcome to the dashboard/i })).toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated users away from dashboard', () => {
+    renderApp(['/dashboard']);
+
+    expect(screen.getByRole('heading', { name: /sign in to your account/i })).toBeInTheDocument();
   });
 });

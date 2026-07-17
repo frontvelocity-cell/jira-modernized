@@ -1,10 +1,14 @@
 import { FormEvent, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Card, CardContent, CardHeader, Input, Label } from '../../components/ui';
+import { useAuth } from './AuthContext';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginPage() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -23,6 +27,11 @@ export function LoginPage() {
     }
 
     setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length === 0) {
+      login();
+      navigate('/dashboard');
+    }
   };
 
   return (
